@@ -1,0 +1,10 @@
+{
+  "title": "3.5 inch 480x340 TFT LCD Development Board (STM32F103)",
+  "description": "Core platform documentation",
+  "root": true,
+  "pages": [
+    "index",
+    "introduction",
+    "..."
+  ]
+}

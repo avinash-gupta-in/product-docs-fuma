@@ -1,0 +1,75 @@
+# TFT LCD Connections
+
+## GPIO connections for TFT-LCD
+One GPIO/PWM pin is used to control the backlight of the LCD display via a transistor. One external interrupt pin is used to sense the interrupt from resistive touch screen controller IC XPT2046. The complete detail is givein in table below.
+
+
+| **STM32 MCU**   | **Direction**  | **TFT LCD Circuit**                      | **Type**                                       |
+| --------------- | ---------------|---------------------------------------- | ----------------------------------------------- |
+| PD13 (TIM4_CH2) | OUT            |Backlight control pin (via transistor)   | Active High (a high will turn on the backlight) |
+| PD3             | OUT            |LCD Reset                                | Active Low (MCU pulls it low to reset the LCD)  |
+| PA15 (EXTI15)   | IN             |Touch screen PEN(touch) interrupt.       | Active Low (a falling edge represent interrupt) |
+| PA8             | OUT            |Touch screen controller CS (Chip Select) | Active Low                                      |
+
+
+<Callout type="info" title="Information">
+  Direction is relative to the STM32 MCU.
+</Callout>
+
+## CubeMX Configurations
+
+### PWM Backlight Control
+We will use the timer **TIM4** to generate PWM signal to control the brightness level of the LCD backlight. A high frequency PWM signal of more than **20KHz** is considered good for this purpose. TIM4 is a 16 bit timer and has four capture and compare channels, we will use **CH2 (PD13)**. 
+
+We will make the TOP value as 255 which makes our PWM 8 bit only, this is done to achieve high frequency output required by backlight application. 8 bit PWM provides more than sufficient level of control.
+
+TIM4 is connected to the slower APB1 (Advance peripheral bus 1) which runs at 36MHz. 36,000,000/256 = 140KHz(approx)
+To make it near about 20KHz we can have a prescaler value of 7.
+
+![Enable TIM4 with Internal Clock Source in CubeMX](/images/stm32-tft-3.5/TIM4-PWM-settings.png "Enable TIM4 with Internal Clock Source in CubeMX")
+
+![TIM4 Parameter Settings](/images/stm32-tft-3.5/TIM4-PWM-settings2.png "TIM4 Parameter Settings")
+
+![LCD Backlight PWM Pin](/images/stm32-tft-3.5/lcd-backlight-pwm-out-pin.png "LCD Backlight PWM Pin")
+
+<Callout type="warn">
+  TIM4_CH2 output is also available on PB7. Make sure CubeMX is not using this alternate remapped pin!
+</Callout>
+
+#### HAL Code for PWM Backlight Control
+We must start the PWM system using HAL function. Call the following function in your main() in user code section just after overall system initialization code (like FSMC/TIMER etc inits).
+
+```
+HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_2);
+```
+
+We can adjust the brightness level from 0-255 by directly writing to the capture compare register 2 of TIM4
+
+```
+TIM4->CCR2=254;
+```
+
+### Touch Interrupt
+
+#### HAL Code for Touch Interrupt
+
+### Touch CS and LCD Reset Signals
+Configure two GPIO pins in output push-pull mode, with no pull-up or pull down. Keep CS pin in High Speed mode while RESET in low speed mode. Provide user label for both pins so that our driver can access them directly. We keep these pins at HIGH level initially as both of them are active low signal, this keeps them both in inactive state.
+
+![Configure PD3 as output](/images/stm32-tft-3.5/pd3-lcd-reset-pin.png "Configure PD3 as output")
+![alt text](/images/stm32-tft-3.5/pd3-settings.png)
+
+In our driver we can easily implement the reset function using user label for the GPIO pin in place of hardcoding values. In code snippet below you can see the labels like LCD_RESET_GPIO_Port, LCD_RESET_GPIO_Pin etc which are automatically created by CubeMX and placed in main.h file.
+
+```
+#include "main.h"
+
+void __TFTZ350Reset(void)
+{
+	HAL_GPIO_WritePin(LCD_RESET_GPIO_Port,LCD_RESET_Pin, GPIO_PIN_RESET);//low
+	HAL_Delay(1);
+
+	HAL_GPIO_WritePin(LCD_RESET_GPIO_Port,LCD_RESET_Pin, GPIO_PIN_SET);//high
+	HAL_Delay(150);//allow reset
+}
+```

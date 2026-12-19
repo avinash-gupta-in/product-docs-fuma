@@ -1,0 +1,39 @@
+LVGL V9 memory (RAM) requirement is bit more compared to LVGL v8.
+
+LVGL has a built-in heap system. It doesn't use memory management function from C library unless explicitly told to do so. Let us discuss important lv_conf.h settings for this board.
+
+Use LVGL's built in heap for dynamic memory allocations. 
+
+```
+#define LV_USE_STDLIB_MALLOC LV_STDLIB_BUILTIN
+```
+
+
+Amount of heap memory
+
+```
+#define LV_MEM_SIZE 16*1024
+```
+
+In LVGL v9 use a minimum of 16KB size for heap, because near about 8KB is used by LVGL itself. That means almost 8KB will be eaten up before we create any widget!
+
+## FreeRTOS Heap
+
+We will build our firmware using FreeRTOS for maximum performance and feature. When LVGL is built using an RTOS support. It creates a worker thread for rendering, this thread by default has a stack size of 8KB and it will be allocated dynamically, LVGL will take help of OS layer, which is in our case FreeRTOS with CMSIS OS v2 layer, thus this memory would be allocated from FreeRTOS heap, thus our FreeRTOS heap must be more than this. In our STM32F103 MCU it is NOT practical to allocate 8KB just for this, so I have lowered the value to 4KB to get a working build.
+
+```
+#define LV_DRAW_THREAD_STACK_SIZE 4096 //default was 8192
+
+near line 190 lv_conf.h
+```
+
+I will use a heap size of **12KB** for my FreeRTOS heap so that it has enough space to create few threads and it can easily create the worker render thread for LVGL too.
+
+```
+#define configTOTAL_HEAP_SIZE ((size_t)12*1204)
+
+FreeRTOSConfig.h near line 67
+```
+
+
+

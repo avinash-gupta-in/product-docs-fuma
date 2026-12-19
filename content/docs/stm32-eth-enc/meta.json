@@ -1,0 +1,12 @@
+{
+  "title": "ENC28J60 Ethernet Development Board (STM32F411)",
+  "description": "Core platform documentation",
+  "root": true,
+  "pages": [
+    "index",
+    "introduction",
+    "setup",
+    "---Guides---",
+    "..."
+  ]
+}
