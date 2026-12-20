@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <style>@import url('https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700');</style>
+
+    
+    <linearGradient id="chipBorderGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00b4ff" />
+      <stop offset="50%" stop-color="#0099f0" />
+      <stop offset="100%" stop-color="#007acc" />
+    </linearGradient>
+
+    <radialGradient id="chipBodyGrad" cx="35%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#333333" />
+      <stop offset="60%" stop-color="#1e1e1e" />
+      <stop offset="100%" stop-color="#111111" />
+    </radialGradient>
+
+    
+    <linearGradient id="blueEGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="55%" stop-color="#0ea5e9" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+
+    
+    <linearGradient id="glassSheenGrad" x1="15%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45" />
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.04" />
+    </linearGradient>
+
+    
+    <radialGradient id="pinDotGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="45%" stop-color="#cccccc" />
+      <stop offset="100%" stop-color="#555555" />
+    </radialGradient>
+
+    
+    <linearGradient id="pinCollarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#555555" />
+      <stop offset="35%" stop-color="#b5b5b5" />
+      <stop offset="65%" stop-color="#888888" />
+      <stop offset="100%" stop-color="#444444" />
+    </linearGradient>
+
+    
+    <linearGradient id="pinTopFade" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#7a7a7a" stop-opacity="1" />
+      <stop offset="55%" stop-color="#a8a8a8" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#cccccc" stop-opacity="0" />
+    </linearGradient>
+
+    
+    <linearGradient id="pinBotFade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7a7a7a" stop-opacity="1" />
+      <stop offset="55%" stop-color="#a8a8a8" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#cccccc" stop-opacity="0" />
+    </linearGradient>
+
+    
+    <clipPath id="chipInnerClip">
+      <rect x="14" y="34" width="192" height="172" rx="14" ry="14" />
+    </clipPath>
+
+    
+    <g id="pin-top">
+      <rect x="-2.5" y="0" width="5" height="24" fill="url(#pinTopFade)" />
+      <rect x="-5.5" y="21" width="11" height="8" rx="1" fill="url(#pinCollarGrad)" />
+    </g>
+
+    
+    <g id="pin-bottom">
+      <rect x="-5.5" y="211" width="11" height="8" rx="1" fill="url(#pinCollarGrad)" />
+      <rect x="-2.5" y="216" width="5" height="24" fill="url(#pinBotFade)" />
+    </g>
+  </defs>
+
+  
+  <g id="layer-chip-icon" transform="translate(80, 240)">
+    
+    <use href="#pin-top" x="34" y="0" />
+    <use href="#pin-top" x="53" y="0" />
+    <use href="#pin-top" x="72" y="0" />
+    <use href="#pin-top" x="91" y="0" />
+    <use href="#pin-top" x="110" y="0" />
+    <use href="#pin-top" x="129" y="0" />
+    <use href="#pin-top" x="148" y="0" />
+    <use href="#pin-top" x="167" y="0" />
+    <use href="#pin-top" x="186" y="0" />
+
+    
+    <use href="#pin-bottom" x="34" y="0" />
+    <use href="#pin-bottom" x="53" y="0" />
+    <use href="#pin-bottom" x="72" y="0" />
+    <use href="#pin-bottom" x="91" y="0" />
+    <use href="#pin-bottom" x="110" y="0" />
+    <use href="#pin-bottom" x="129" y="0" />
+    <use href="#pin-bottom" x="148" y="0" />
+    <use href="#pin-bottom" x="167" y="0" />
+    <use href="#pin-bottom" x="186" y="0" />
+
+    
+    <rect x="8" y="28" width="204" height="184" rx="18" ry="18" fill="url(#chipBorderGrad)" />
+    
+    <rect x="14" y="34" width="192" height="172" rx="14" ry="14" fill="url(#chipBodyGrad)" />
+
+    
+    <circle cx="30" cy="50" r="5.5" fill="url(#pinDotGrad)" />
+
+    
+    <path d="M 55 62              L 168 62              C 168 74, 158 88, 138 88              L 86 88              L 86 108              L 140 108              C 140 120, 130 133, 112 133              L 86 133              L 86 154              L 114 154              C 114 166, 105 178, 88 178              L 55 178              Z" fill="url(#blueEGrad)" />
+
+    
+    <path d="M 10 30              L 210 30              L 210 62              C 145 62, 65 95, 10 148              Z" fill="url(#glassSheenGrad)" clip-path="url(#chipInnerClip)" />
+  </g>
+
+  
+  <g id="layer-brand-text">
+    <text x="312" y="416" font-family="&apos;PT Sans&apos;, sans-serif" font-size="112" letter-spacing="-2.5" text-rendering="geometricPrecision">
+      <tspan fill="#58595b" font-weight="400" font-size="84">E</tspan><tspan fill="#58595b" font-weight="400" font-size="112">Xtreme</tspan><tspan fill="#231f20" font-weight="700" font-size="112">Electronics</tspan>
+    </text>
+  </g>
+
+  
+  <g id="layer-pcb-trace">
+    <polyline points="314,428 1142,428 1184,466" fill="none" stroke="#4d4d4d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="1191" cy="472" r="8" fill="none" stroke="#00a8ff" stroke-width="2.5" />
+  </g>
+</svg>

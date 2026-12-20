@@ -1,0 +1,123 @@
+# Display Flush Function Callback
+
+See this for more details
+https://lvgl.io/docs/open/main-modules/display/setup
+
+The prototype and working have changed in v9 of LVGL. 
+
+```
+void my_disp_flush(lv_display_t * disp, const lv_area_t * area, uint8_t * px_buf)
+```
+
+Now the main pixel buffer is an array of simple 8-bit data. Thus, multibyte pixel arrangement must be handled by the user. On STM32 which is little-endian, px_buff[n] contains the lower byte of 16 bit colour value and px_buff[n+1] contains the upper byte.  
+
+So, we send data received from LVGL to FSMC using the following code. We are using the bitwise OR operator to build a 16 bit value from two 8 bit values. 
+
+```
+FSMCSendData(*(px_buf+1)<<8 |*px_buf);
+```
+
+we can also cast the pointer directly to a 16-bit value, this will give same result but would be faster as it would avoid those OR and shift operations.
+
+```
+FSMCSendData((uint16_t)*px_buf);
+```
+
+after sending the 16-bit value over our 16-bit FSMC interface, we need to increment the pointer by 2 because we are sending 2 bytes per loop iteration. This moves our pointer to next pixel in a row. Because LVGL store pixels in a row-major order. When it reaches the end of that row, it jumps to first pixel in the next row. That means the pixels are arranged left to right and then top to bottoms (rows). We need to configure our TFT controller for accepting pixels in same order. 
+
+The actual arrangement of red, green and blue values within the 16 bit data is dependent on the colour format. Which is defined in lv_conf.h
+
+```
+#define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
+```
+
+in the above code you can see we have chosen LV_COLOR_FORMAT_RGB565. This depends on your LCD panel. RGB565 the default value used by LVGL defined in lv_conf.h. 
+
+There are also other colour formats like *true colour RGB888* which makes the colour values of 3 bytes or 24 bits. Colour formats like ARGB888 also exists which makes colour values of 4 byte. If we are having LCD modules that support 24 bit true colours then we can use them, but then we have to update the flush function accordingly. 
+
+if you are getting picture with R and B channels swapped then you need to configure your TFT LCD controller chip like ILI9488 to swap the R and B channels, this is the fastest fix. Most tft controllers supports this feature.
+
+```
+void my_disp_flush(lv_display_t * disp, const lv_area_t * area, uint8_t * px_buf)
+{
+    /* Show the rendered image on the display */
+    uint32_t pixel_count=((area->x2)-(area->x1)+1)*((area->y2)-(area->y1)+1);
+
+	TFTZ350SetWindow(area->x1, area->y1, area->x2, area->y2);
+	FSMCSendCommand(0x2C);//memory write
+
+	for(uint32_t i=0;i<pixel_count;i++)
+	{
+		FSMCSendData(*px_buf | *(px_buf+1)<<8);
+		px_buf+=2;
+	}
+
+    /* Indicate that the buffer is available.
+     * If DMA were used, call in the DMA complete interrupt. */
+    lv_display_flush_ready(disp);
+}
+```
+
+After we are done with the update we must call
+``` 
+lv_display_flush_ready(disp);
+```
+
+## Registering the flush function with LVGL
+
+The following code will register our callback function with LVGL.
+
+```
+lv_display_set_flush_cb(display, my_disp_flush);
+```
+
+we can declare the display as a private global variable. It is of type lv_display_t* (pointer)
+
+```
+static lv_display_t * display;
+```
+
+## Offscreen Buffer
+
+LVGL need an offscreen buffer stored in RAM of the microcontroller to do the drawings.  As suggested in LVGL documentations, it must be atleast 10 rows of pixel in size. For practical usage it must be at least 5% of the total screen size (in pixels).
+
+Our screen size is 480 x 320 pixels and each pixel occupies 2 bytes.
+
+480 x 320 x 2 = 30,7200 or 300KB
+
+5% of 300KB is 15KB
+
+In LVGL v9, the data type of this buffer is plain 8-bit unsigned int, so we need to consider the size of every pixel and multiply accordingly. For example, for 16-bit colour we need to multiply screen size by 2 and for 24 bit colour we need to multiply by 3. 
+
+```
+#define LV_HOR_RES_MAX 480
+#define LV_VER_RES_MAX 320
+...
+...
+LV_ATTRIBUTE_MEM_ALIGN static uint8_t buf[LV_HOR_RES_MAX * LV_VER_RES_MAX *2/ 20];
+```
+
+
+in the code above we are dividing the value by 20 to get 5% of the total value.
+
+LV_ATTRIBUTE_MEM_ALIGN is required to align this buffer to an address which is multiple of 4 (word align on 32 bit CPU)
+
+To attach the buffer with a display we call the following LVGL function
+
+```
+lv_display_set_buffers(display, buf, NULL, sizeof(buf), LV_DISPLAY_RENDER_MODE_PARTIAL);
+```
+
+Since we are on a memory (RAM) constraint device, we need to use a partial render mode which is indicated by the last parameter. This is an optimization trick used by LVGL which allows it to be usable even on very low RAM devices. As we have already seen that our full screen buffer size is 300KB while our STM32103 has only 64KB RAM. Thanks to this optimization technology, need only  5% of this or 15KB for off-screen buffer and still get flicker free drawings at reasonable speeds!
+
+```
+static lv_display_t * display;//global
+
+...
+
+display = lv_display_create(480, 320);
+
+lv_display_set_buffers(display, buf, NULL, sizeof(buf), LV_DISPLAY_RENDER_MODE_PARTIAL);
+
+lv_display_set_flush_cb(display, my_disp_flush);
+```

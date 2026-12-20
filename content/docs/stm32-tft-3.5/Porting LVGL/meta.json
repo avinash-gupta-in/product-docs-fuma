@@ -1,0 +1,9 @@
+{
+  "title": "Porting LVGL",
+  "pages": [
+    "Memory-Requirements.mdx",
+    "Display-Flush-Function",
+    "quickstart",
+    "guides"
+  ]
+}
