@@ -1,0 +1,61 @@
+# Integrating Resistive Touch Panel via XPT2046
+XPT2046 is a low cost and easily available touch screen controller for four wire resistive touch screens. We have created ready to use driver files for STM32 MCUs. Download these files from our Github repo and add to your project. 
+
+https://github.com/avinash-gupta-in/stm32-tft-lcd-board-3.5in-ili9488-firmware-template
+
+See directory
+Drivers/RTP
+
+![Create folder for RTP](/images/lvgl-porting/xpt2046_stm32_drivers.png)
+
+The XPT2046 is connected to the STM32 MCU via **SPI2**, a few GPIO's and external interrupt sense pins.
+
+**STM32 PIN**   | **SPI Function** | **XPT2046 PIN** 
+----------------|------------------|----------------
+PB13(SPI2_SCK)  | SCK              | DCLK
+PB14(SPI2_MISO) | MISO             | DOUT
+PB16(SPI2_MOSI  | MOSI             | DIN
+PA8 (CS)        | CS(Chip Select)  | CS 
+PA15 (INT)      | interrupt        | PENIRQ
+
+
+Enable **SPI2** of STM32F103VE MCU in "Full Duplex Master" mode. Make sure only the above shown GPIO's are used for SPI signals and not their alternate mappings.
+
+## SCK Clock Frequency
+Clock period minimum must be 200(high) + 200(low) ns = 400ns which is 2.5MHz, as per the datasheet. We will keep the SCK frequency to **1MHz** or low for reliable readings.
+
+**SPI2** is connect to ARM CPU via APB1 which is the slower peripheral BUS. It runs at MAX **36MHz**
+
+We will keep the prescaler at 32 to get a frequency of 36/32=**1.125MHz**
+
+**Settings** | **Value** 
+-------------|-----------
+First Bit    | MSB First
+Clock Polarity | Low
+Clock Phase    | 1st edge 
+
+Add a peripheral handle and give it a name
+
+```
+TSC_SPI
+```
+
+This step is required so that our driver can understand which SPI instance to use for touchscreen controller.
+
+## CS Pin GPIO Configuration
+Using CubeMX GUI configure PA8 as "GPIO Output" type and give it the following user label. User label will help our driver code to access this pin directly. It will use this alias to write to this pin in place of hardcoded GPIO name and bit position numbers. This makes our driver highly portable across different hardware. 
+
+```
+TSC_nCS
+```
+
+Make the default output level on the pin has HIGH because CS is an active low, this setting will kepp the chip deselected by default on reset. Also set its switching speed to high.
+
+## PENIRQ
+XPT2048 will pull this pin to low when ever it detects a touch. This must be connected to a GPIO pin in external interrupt mode. Make this pin **GPIO_EXTI15** using CubeMX and give it a user labels of 
+
+```
+TSC_PENIRQ
+```
+
+Make the interrupt mode as falling edge and enable pull-up resistor on it. External pull-up is also present on our PCB for this GPIO. Goto NVIC configuration and enable this interrupt. This interrupt is shared by EXTI10-EXTI15 that means six total interrupt pins, so we have to take care while handling it. Make sure **Generate IRQ handler** is enabled and **Call HAL Handler** is checked. 

@@ -3,7 +3,6 @@
   "pages": [
     "Memory-Requirements.mdx",
     "Display-Flush-Function",
-    "quickstart",
-    "guides"
+    "Resistive-Touch"
   ]
 }
