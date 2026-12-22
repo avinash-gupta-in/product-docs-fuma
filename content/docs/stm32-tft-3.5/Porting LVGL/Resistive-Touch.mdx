@@ -58,4 +58,172 @@ XPT2048 will pull this pin to low when ever it detects a touch. This must be con
 TSC_PENIRQ
 ```
 
-Make the interrupt mode as falling edge and enable pull-up resistor on it. External pull-up is also present on our PCB for this GPIO. Goto NVIC configuration and enable this interrupt. This interrupt is shared by EXTI10-EXTI15 that means six total interrupt pins, so we have to take care while handling it. Make sure **Generate IRQ handler** is enabled and **Call HAL Handler** is checked. 
+Make the interrupt mode as falling edge and enable pull-up resistor on it. External pull-up is also present on our PCB for this GPIO. Goto NVIC configuration and enable this interrupt. This interrupt is shared by EXTI10-EXTI15 that means six total interrupt pins, so we have to take care while handling it. Make sure **Generate IRQ handler** is enabled and **Call HAL Handler** is checked.
+
+## Driver Details
+We have two levels of code here.
+- Low level
+    - Handles the actual raw ADC reading from XPT2046 IC over SPI2.
+    - Handle data filtering like median filtering to remove noise and errors.
+    - Handling calibration and conversion to screen co-ordinates.
+    - Files: touch_xpt2046.c/h pair.
+- Higher level glue code
+    - Create and initialize the LVGL indev(input device) node.
+    - Has the callback function as required by LVGL indev node.
+    - Takes help from low level drivers to actually fetch the touch co-ordinates.
+    - Files: lv_port_indev.c/h pair.
+
+### The LVGL indev details
+The LVGL touch input requires a **callback** function provided by the user that reads the actual touch input device and forward this information to LVGL.
+The prototype of the callback function must match the following
+
+```
+static void XPT2046CallBack(lv_indev_t * indev, lv_indev_data_t * data);
+```
+
+The struct lv_indev_data_t is the central structure that help moving data from raw driver to LVGL. It is common for all type input devices like pointing devices, keyboards and encoders. That means the same structure is used with any type of device. That is why it has some extra member fields that we don't require while implementing a pointer type device like a touch screen. 
+
+```c
+// [!code word:state]
+// [!code word:point]
+/** Data structure passed to an input driver to fill*/
+
+typedef struct {
+    lv_indev_gesture_type_t gesture_type[LV_INDEV_GESTURE_CNT]; /* Current gesture types, per gesture */
+    void * gesture_data[LV_INDEV_GESTURE_CNT]; /* Used to store data per gesture */
+
+    lv_indev_state_t state; /**< LV_INDEV_STATE_RELEASED or LV_INDEV_STATE_PRESSED*/
+
+    lv_point_t point; /**< For LV_INDEV_TYPE_POINTER the currently pressed point*/
+    uint32_t key;     /**< For LV_INDEV_TYPE_KEYPAD the currently pressed key*/
+    uint32_t btn_id;  /**< For LV_INDEV_TYPE_BUTTON the currently pressed button*/
+    int16_t enc_diff; /**< For LV_INDEV_TYPE_ENCODER number of steps since the previous read*/
+
+    uint32_t timestamp; /**< Initialized to lv_tick_get(). Driver may provide more accurate timestamp for buffered events*/
+    bool continue_reading;  /**< If set to true, the read callback is invoked again, unless the device is in event-driven mode*/
+} lv_indev_data_t;
+```
+You can see the structure members above, we have highlighted the interesting members which are relevant to touch type input device and they are the **point** and the **state** members. The whole structure is passed by reference (pointer) so that we can modify the members and LVGL can read them back. The point itself is a structure with contains the X and Y co-ordinate of the touched point. Our job is to fetch the co-ordinates from XPT2046 low level driver and put them in this point structure.
+The **state** member is a simple variable that can take only these two values :-
+
+- LV_INDEV_STATE_RELEASED
+    - We should return this when we detect that no touch is there on our touch sensor.
+- LV_INDEV_STATE_PRESSED
+    - We should return this when we detect a touch in our sensor panel.
+
+We define a function named in files lv_port_indev.c/h pair
+
+```
+void lv_port_indev_init(void)
+```
+
+To do the indev initialization for lvgl for **our** hardware (port). The port in the name of the function signifies that it is port specific function not a general function.
+
+This function first creates a indev using LVGL API
+
+```
+lv_indev_t * indev = lv_indev_create();        /* Create input device */
+```
+
+Then its sets the type to LV_INDEV_TYPE_POINTER because our touch device is a pointer device just like a PC mouse. Other device types are Keyboard and Rotary encoder. 
+
+```
+lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);   /* Set the device type */
+```
+
+Finally we attach the callback
+
+```c
+lv_indev_set_read_cb(indev, XPT2046CallBack);    /* Set the read callback */
+```
+
+This callback is also defined in the same files, that lv_port_indev.c/h pair
+
+It first checks if the user is touching the screen or not by calling the low level helper function from files
+
+```c
+XPT2046IsTouched();
+```
+
+If the user is touching the screen with his/her fingers then it call the following function to fetch the co-ordinates.
+
+```c
+XPT2046Read(&x, &y, &r_touch);
+```
+
+It uses some local variables and a call by reference so that the function could modify the value. The first parameter is the address of variable which will contain the X coordinate, second for Y coordinate and the last one for pressure of the touch. The pressure is measured to improve touch performance and reduce false triggers. R stands for resistance, so greater the pressure, lower the resistance of touch. Function then compares the resistance of touch with a threshold value and only registers the touch if the resistance is low enough.  
+
+```c
+// [!code word:state]
+// [!code word:point]
+static void XPT2046CallBack(lv_indev_t * indev, lv_indev_data_t * data)
+{
+	uint16_t x,y,r_touch;
+	if(XPT2046IsTouched())
+	{
+		XPT2046Read(&x, &y, &r_touch);
+
+		//check proper pressure
+		if(r_touch<2000)
+		{
+			data->point.x = x;
+			data->point.y = y;
+			data->state = LV_INDEV_STATE_PRESSED;
+		}
+		else
+		{
+			data->state = LV_INDEV_STATE_RELEASED;
+		}
+	}
+	else
+	{
+		data->state = LV_INDEV_STATE_RELEASED;
+	}
+}
+```
+
+So you can see that we are only modifying the **state** and **point** members in above callback.
+
+In our LVGL GUI FreeRTOS Task we are calling the function in initialization phase. We are also including the header lv_port_indev.h in USER CODE BEGIN section of STM32CubeIDE project.
+
+```c
+// [!code word:lv_port_indev_init()]
+// [!code word:#include <lv_port_indev.h>]
+/* Includes ------------------------------------------------------------------*/
+#include "main.h"
+#include "cmsis_os.h"
+#include "fatfs.h"
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+#include <lvgl/lvgl.h>
+#include <tft_z350it002_io.h>
+#include <lv_port_indev.h>
+#include "screens/screen1.h"
+#include "screens/screen2.h"
+
+...
+...
+...
+/* USER CODE END Includes */
+
+void LVGLGUITask(void *argument)
+{
+    /* USER CODE BEGIN LVGLGUITask */
+	TFTZ350Init();
+	lv_port_indev_init();
+
+    /* Create widgets */
+	lv_obj_t * label = lv_label_create(lv_screen_active());
+	lv_label_set_text(label, "JAI SHREE RAM !");
+	lv_obj_align(label, LV_ALIGN_CENTER, 0, 0); // Places it dead-center on the screen
+
+    /* Infinite loop */
+	for(;;)
+	{
+		lv_timer_handler(); /* lv_lock/lv_unlock is called internally */
+		lv_sleep_ms(5);
+	}
+	/* USER CODE END LVGLGUITask */
+}
+```
