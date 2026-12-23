@@ -1,22 +1,14 @@
-# STM32 3.5 inch TFT-LCD Board
-This board integrates a ILI9488 controller based, 3.5 inch **TFT LCD** with an **STM32F103VE** 100 pin microcontroller which runs at 72MHz and has 64KB RAM. This low cost and easily available microcontroller is very easy to use thanks to the ST's free ecosystem of HAL Libraries, CubeIDE and CubeMX. This board lets you easily develop and test [LVGL](https://lvgl.io/) based GUI applications in NO time!
+# What's on board?
+![STM32F103 TFT LCD Board](/images/stm32-tft-3.5/BackviewNumbered.jpg)
 
-<Callout title="Note">
-  Gerber files are included in the project. You can ZIP the Gerber folder and upload to sites like JLCPCB for instant fabrication.
-</Callout>
-
-![STM32 TFT LCD Board](/images/STM32-TFT-LCD-Board.jpg)
-
-## Block Diagram
-![STM32 TFT LCD Board Block Diagram](/images/stm32_lcd_board_blockdiagram.png)
-
-## Schematic (Circuit Diagram)
-
-[Download STM32 LCD Board Schematic in PDF](TFT3.5IN_480X320_STM32F103VE_100PIN.pdf)
-
-## TFT LCD Datasheet (PDF)
-[SPEC-Z350IT002](SPEC-Z350IT002.pdf)
-
-## Purchase Bare TFT-LCD
-Buy Bare LCD from
-https://www.alibaba.com/product-detail/3-5-Inch-TFT-LCD-Screen_1601564332014.html
+1. **Main microcontroller STM32F103VET6** - ARM Cortex M3, 72MHz, 512KB Flash and 64KB SRAM. Flexible static memory controller peripheral.
+2. **25Q128 SPI NOR Flash** - Provide 16MB extra storage for assets like background image and icons.
+3. **SD Card Slot** - For reading and writing data from external memory cards. Can be used to view pictures from card using FATFS middleware.
+4. **Battery Backup** - For RTC(Real Time Clock) and Backup RAM memory of STM32F103. Keeps the clock running without main power supply. Use a 1220 type coin cell.
+5. **Crystal Oscillators** - Provide clock for main CPU and the RTC.
+6. **XPT2046** - Resistive touch screen controller.
+7. **1117-3.3** - 3.3v Regulator IC to power all 3.3v chips including the LCD and its backlight.
+8. **Debug Port (Serial Wire Debug SWD)** - Connect with ST-Link, download and debug code using STM32CubeIDE. 
+9. **On/Off Switch** - Controls the main power supply of the board.
+10. **DC Socket** - Main power input, please use 5V 1A DC power supply only! The plug should be center positive type.
+11. **Free GPIO** - Attach external peripheral via I2C/UART or GPIO pins. 
