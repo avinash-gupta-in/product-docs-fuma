@@ -1,0 +1,117 @@
+Proper budgeting of RAM is very essential for a successful application on STM32F103 because it has very limited RAM of 64KB only. Major amount of RAM is required for the following.
+
+ Purpose         | RAM minimum required in KB  | Free RAM
+-----------------|-----------------------------|----------
+FreeRTOS Heap    | 18KB (18x1024)              |
+LVGL Heap        | 16KB (16x1024)              |
+LVGL Backbuffer  | 15KB (15x1024)              |
+Other objects    |  7KB (7x1024)               |
+**Total**        | **56KB**                    | **8 KB**
+
+We are only left with **8KB** memory for rest of our application. You must be thinking that from where I have got those value? I have started with minimal and if the app crashed due to memory overflow, I inspected the reason for crash and then increase the associated memory space.
+
+<div className="my-6 rounded-xl border bg-fd-card p-6 [&_svg]:mx-auto [&_svg]:!h-auto [&_svg]:!w-full [&_svg]:!max-w-xl">
+
+```mermaid
+---
+config:
+  themeVariables:
+    pie5: "transparent"
+    pieStrokeWidth: "0px"
+    pieOuterStrokeWidth: "0px"
+---
+pie showData
+  title Memory Usage
+  "FreeRTOS Heap" : 18
+  "LVGL Heap" : 16
+  "LVGL Backbuffer" : 15
+  "Other objects": 7
+  "Free": 8
+```
+</div>
+
+## FreeRTOS Heap
+If we use LVGL with an operating system like FreeRTOS then we need two tasks dedicated for LVGL and these two tasks require stack memory for their working. This stack space is allocated from FreeRTOS heap dynamically. 
+
+Task            | Purpose              | Stack Required
+----------------|----------------------|---------------
+Render Task     | Async drawing        |  4.0KB (if not using advance features like True Type font and Vector graphics)
+GUI Task        | Main LVGL loop       |  6.0KB
+Touch Sense     | Process Touch        |  1.0KB
+Default Task    | Our firmware code    |  2.0KB
+Idle Task       |                      |  0.5KB
+Tmr Svc         | Timer Service        |  1.0KB
+            .   | **Total**            | **14.5KB**
+
+We can see that initially these many bytes will be allocated from the FreeRTOS heap, that is why our FreeRTOS heap must be larger than 15KB. Bare minimum we can go with 16KB heap. That is why I have chosen 18KB so that we have some free space for creating other objects like mutexes, semaphores and queues in our project.
+
+<div className="my-6 rounded-xl border bg-fd-card p-6 [&_svg]:mx-auto [&_svg]:!h-auto [&_svg]:!w-full [&_svg]:!max-w-xl">
+```mermaid
+---
+config:
+  themeVariables:
+    pie7: "transparent"
+    pieStrokeWidth: "0px"
+    pieOuterStrokeWidth: "0px"
+---
+pie showData
+  title FreeRTOS Heap Usage
+  "Render Task" : 4
+  "GUI Task" : 6
+  "Touch Sense" : 1
+  "Default Task": 2
+  "Idle Task": 0.5
+  "Timer Task": 1
+  "Free": 3.5
+```
+</div>
+
+```
+#define configTOTAL_HEAP_SIZE ((size_t)18*1204)
+
+FreeRTOSConfig.h near line 67
+```
+
+**Render Task:** When LVGL is built using an RTOS support, it creates a worker thread for rendering. This thread by default has a stack size of **8KB** and it will be allocated dynamically, LVGL will take help of OS layer, which is in our case is FreeRTOS with CMSIS OS v2 layer, thus this memory would be allocated from FreeRTOS heap, therefore our FreeRTOS heap must be more than this. In our STM32F103 MCU it is NOT practical to allocate 8KB just for this, so I have lowered the value to 4KB to get a working build. To adjust the value modify the following in lv_conf.h file.
+
+```
+#define LV_DRAW_THREAD_STACK_SIZE 4096 //default was 8192
+
+near line 190 lv_conf.h
+```
+
+**GUI Task** This is the task in which the whole LVGL system lives and run. It is created by us using CubeMX and not by LVGL itself. We call the LVGL provided function
+
+```c
+lv_timer_handler(); /* lv_lock/lv_unlock is called internally */
+```
+
+in a loop in this task, this keeps LVGL alive and responsive. All event handler's like click of a button runs in this thread only. So most of our applications GUI logic is ran in this thread. We started with 4KB but then it overflowed and crashed so we increased it to 6KB.
+
+## LVGL Heap
+
+LVGL has a built-in heap system for dynamic memory allocation. It doesn't use memory management function from C library unless explicitly told to do so. Let us discuss important lv_conf.h settings for this board.
+
+Use LVGL's built in heap for dynamic memory allocations. 
+
+```c
+#define LV_USE_STDLIB_MALLOC LV_STDLIB_BUILTIN
+```
+
+
+Amount of heap memory
+
+```c
+#define LV_MEM_SIZE 16*1024
+```
+
+In LVGL v9 use a minimum of 16KB size for heap, because near about 8KB is used by LVGL itself. That means almost 8KB will be eaten up before we create any widget!
+
+## LVGL Backbuffer
+For smooth flicker free drawing, an offscreen(invisible) buffer is required, generally this is same size as the on-screen (visible) buffer. But thanks to LVGL optimization techniques we can use partial buffer which is smaller than the on-screen buffer. We are using a extremely small (bare minimum) off-screen buffer of **only 5%** of actual visible buffer. Our on-screen buffer is 480 x 320 x 2 = 300KB in size! Huge! and 5% of it is 15KB and that is what I have written in the very first table of RAM budget.
+
+## CubeMX Settings
+
+![CubeMX FreeRTOS Heap Size for LVGL](/images/lvgl-porting/frrertos_heap_size_lvgl.png)
+![CubeMX FreeRTOS Heap Size for LVGL](/images/lvgl-porting/gui_task_settings.png)
+![CubeMX FreeRTOS Heap Size for LVGL](/images/lvgl-porting/gui_task_stack_size.png)
