@@ -115,3 +115,5 @@ For smooth flicker free drawing, an offscreen(invisible) buffer is required, gen
 ![CubeMX FreeRTOS Heap Size for LVGL](/images/lvgl-porting/frrertos_heap_size_lvgl.png)
 ![CubeMX FreeRTOS Heap Size for LVGL](/images/lvgl-porting/gui_task_settings.png)
 ![CubeMX FreeRTOS Heap Size for LVGL](/images/lvgl-porting/gui_task_stack_size.png)
+
+The stack size specified here is in words or 4 bytes unit. That we why we must multiply 1536 by 4 to get actual value in bytes, which comes to be 6114 or 6KB.
