@@ -111,7 +111,7 @@ The **state** member is a simple variable that can take only these two values :-
 - LV_INDEV_STATE_PRESSED
     - We should return this when we detect a touch in our sensor panel.
 
-We define a function named in files lv_port_indev.c/h pair
+We define a function named void lv_port_indev_init(void) in files lv_port_indev.c/h pair
 
 ```
 void lv_port_indev_init(void)
@@ -119,7 +119,7 @@ void lv_port_indev_init(void)
 
 To do the indev initialization for lvgl for **our** hardware (port). The port in the name of the function signifies that it is port specific function not a general function.
 
-This function first creates a indev using LVGL API
+This function first creates an indev using LVGL API
 
 ```
 lv_indev_t * indev = lv_indev_create();        /* Create input device */
@@ -131,7 +131,7 @@ Then its sets the type to LV_INDEV_TYPE_POINTER because our touch device is a po
 lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);   /* Set the device type */
 ```
 
-Finally we attach the callback
+Finally, we attach the callback
 
 ```c
 lv_indev_set_read_cb(indev, XPT2046CallBack);    /* Set the read callback */
@@ -139,7 +139,7 @@ lv_indev_set_read_cb(indev, XPT2046CallBack);    /* Set the read callback */
 
 This callback is also defined in the same files, that lv_port_indev.c/h pair
 
-It first checks if the user is touching the screen or not by calling the low level helper function from files
+It first checks if the user is touching the screen or not by calling the low level helper function from files (touch_xpt2046.c/h pair)
 
 ```c
 XPT2046IsTouched();
@@ -182,7 +182,7 @@ static void XPT2046CallBack(lv_indev_t * indev, lv_indev_data_t * data)
 }
 ```
 
-So you can see that we are only modifying the **state** and **point** members in above callback.
+So, you can see that we are only modifying the **state** and **point** members in above callback.
 
 In our LVGL GUI FreeRTOS Task we are calling the function in initialization phase. We are also including the header lv_port_indev.h in USER CODE BEGIN section of STM32CubeIDE project.
 
